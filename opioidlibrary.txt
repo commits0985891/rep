@@ -540,7 +540,7 @@ local Library do
                 if NewX < BoundMinX then NewX = BoundMinX elseif NewX > BoundMaxX then NewX = BoundMaxX end
                 if NewY < BoundMinY then NewY = BoundMinY elseif NewY > BoundMaxY then NewY = BoundMaxY end
 
-                Gui.Position = UDim2New(0, NewX, 0, NewY)
+                Gui.Position = UDim2New(0, math.floor(NewX + 0.5), 0, math.floor(NewY + 0.5))
             end
 
             self:Connect("InputBegan", function(Input)
@@ -640,7 +640,7 @@ local Library do
                         if moveInput.UserInputType == Enum.UserInputType.MouseMovement and Resizing then
                             local maxSz = Maximum or Gui.Parent.AbsoluteSize - Gui.AbsoluteSize
                             local d = Start + UDim2New(0, moveInput.Position.X, 0, moveInput.Position.Y)
-                            d = UDim2New(0, math.clamp(d.X.Offset, Minimum.X, maxSz.X), 0, math.clamp(d.Y.Offset, Minimum.Y, maxSz.Y))
+                            d = UDim2New(0, math.floor(math.clamp(d.X.Offset, Minimum.X, maxSz.X) + 0.5), 0, math.floor(math.clamp(d.Y.Offset, Minimum.Y, maxSz.Y) + 0.5))
                             Gui.Size = d
                         end
                     end)
@@ -897,6 +897,46 @@ local Library do
     })
 
     Library.NotifAnchor = { Position = UDim2New(0.5, 0, 0, 10), AnchorPoint = Vector2New(0.5, 0), Size = UDim2New(0.34, 0, 1, -14) }
+    function Library:SnapRow(Holder, Padding)
+        if typeof(Holder) ~= "Instance" then return end
+        Padding = Padding or 0
+        local Busy = false
+        local function Apply()
+            if Busy then return end
+            Busy = true
+            local Kids = { }
+            for _, Child in Holder:GetChildren() do
+                if Child:IsA("GuiObject") and Child.Visible then
+                    Kids[#Kids + 1] = Child
+                end
+            end
+            local Count = #Kids
+            local Free = math.floor(Holder.AbsoluteSize.X) - Padding * (Count - 1)
+            if Count > 0 and Free >= Count then
+                local Base = math.floor(Free / Count)
+                local Extra = Free - Base * Count
+                for Index, Child in Kids do
+                    local Size = Child.Size
+                    local Want = Base + (Index <= Extra and 1 or 0)
+                    if Size.X.Scale ~= 0 or Size.X.Offset ~= Want then
+                        Child.Size = UDim2New(0, Want, Size.Y.Scale, Size.Y.Offset)
+                    end
+                end
+            end
+            Busy = false
+        end
+        local function Watch(Child)
+            if Child:IsA("GuiObject") then
+                Child:GetPropertyChangedSignal("Visible"):Connect(Apply)
+            end
+        end
+        for _, Child in Holder:GetChildren() do Watch(Child) end
+        Holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(Apply)
+        Holder.ChildAdded:Connect(function(Child) Watch(Child) Apply() end)
+        Holder.ChildRemoved:Connect(Apply)
+        Apply()
+    end
+
     function Library:SnapHolder(frame, want)
         if not (frame and frame.Parent and want) then return end
         local ps = frame.Parent.AbsoluteSize
@@ -10758,7 +10798,7 @@ local Library do
                 BackgroundColor3 = FromRGB(15, 15, 20)
             })  Items["MainFrame"]:AddToTheme({BackgroundColor3 = "Background", BorderColor3 = "Border"})
 
-            Items["MainFrame"].Instance.Position = UDim2New(0, Camera.ViewportSize.X / 4, 0, Camera.ViewportSize.Y / 4)
+            Items["MainFrame"].Instance.Position = UDim2New(0, math.floor(Camera.ViewportSize.X / 4), 0, math.floor(Camera.ViewportSize.Y / 4))
 
             Items["MainFrame"]:MakeDraggable()
             Items["MainFrame"]:MakeResizeable(Vector2New(Window.Size.X.Offset, Window.Size.Y.Offset), Vector2New(9999, 9999))
@@ -10924,6 +10964,10 @@ local Library do
                 Padding = UDimNew(0, 6),
                 SortOrder = Enum.SortOrder.LayoutOrder
             })
+
+            if IsHorizontal then
+                Library:SnapRow(Items["Pages"].Instance, 6)
+            end
 
             Items["Content"] = Instances:Create("Frame", {
                 Parent = Items["Inline"].Instance,
@@ -11367,7 +11411,7 @@ local Library do
                     ZIndex = 5,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(27, 27, 32)
-                })
+                })  Items["MiscPixel1"]:AddToTheme({BackgroundColor3 = "Outline"})
 
                 Items["MiscPixel2"] = Instances:Create("Frame", {
                     Parent = Items["Hide"].Instance,
@@ -11379,7 +11423,7 @@ local Library do
                     ZIndex = 5,
                     BorderSizePixel = 0,
                     BackgroundColor3 = FromRGB(27, 27, 32)
-                })
+                })  Items["MiscPixel2"]:AddToTheme({BackgroundColor3 = "Outline"})
             else
                 Items["AccentLine"] = Instances:Create("Frame", {
                     Parent = Items["Inactive"].Instance,
@@ -11485,6 +11529,8 @@ local Library do
 
                     Page.ColumnsData[Index] = NewColumn
                 end
+
+                Library:SnapRow(Items["Page"].Instance, 0)
             else
                 Items["Columns"] = Instances:Create("Frame", {
                     Parent = Items["Page"].Instance,
@@ -11514,6 +11560,8 @@ local Library do
                     Padding = UDimNew(0, 6),
                     SortOrder = Enum.SortOrder.LayoutOrder
                 })
+
+                Library:SnapRow(Items["SubTabs"].Instance, 6)
             end
         end
 
@@ -11650,7 +11698,7 @@ local Library do
                 ZIndex = 5,
                 BorderSizePixel = 0,
                 BackgroundColor3 = FromRGB(27, 27, 32)
-            })
+            })  Items["MiscPixel1"]:AddToTheme({BackgroundColor3 = "Outline"})
 
             Items["MiscPixel2"] = Instances:Create("Frame", {
                 Parent = Items["Hide"].Instance,
@@ -11662,7 +11710,46 @@ local Library do
                 ZIndex = 5,
                 BorderSizePixel = 0,
                 BackgroundColor3 = FromRGB(27, 27, 32)
-            })
+            })  Items["MiscPixel2"]:AddToTheme({BackgroundColor3 = "Outline"})
+
+            -- one more grey pixel each side, shown only where the tab is not flush with that end of the row
+            Items["MiscPixel3"] = Instances:Create("Frame", {
+                Parent = Items["Hide"].Instance,
+                Size = UDim2New(0, 1, 0, 1),
+                Name = "\0",
+                Position = UDim2New(0, -2, 0, 1),
+                BorderColor3 = FromRGB(0, 0, 0),
+                ZIndex = 5,
+                BorderSizePixel = 0,
+                BackgroundColor3 = FromRGB(27, 27, 32)
+            })  Items["MiscPixel3"]:AddToTheme({BackgroundColor3 = "Outline"})
+
+            Items["MiscPixel4"] = Instances:Create("Frame", {
+                Parent = Items["Hide"].Instance,
+                BorderColor3 = FromRGB(0, 0, 0),
+                AnchorPoint = Vector2New(1, 0),
+                Name = "\0",
+                Position = UDim2New(1, 2, 0, 1),
+                Size = UDim2New(0, 1, 0, 1),
+                ZIndex = 5,
+                BorderSizePixel = 0,
+                BackgroundColor3 = FromRGB(27, 27, 32)
+            })  Items["MiscPixel4"]:AddToTheme({BackgroundColor3 = "Outline"})
+
+            do
+                local Button = Items["Inactive"].Instance
+                local Row = SubPage.Page.Elements["SubTabs"].Instance
+                local function UpdateEdgePixels()
+                    local Left = Button.AbsolutePosition.X - Row.AbsolutePosition.X
+                    local Right = (Row.AbsolutePosition.X + Row.AbsoluteSize.X) - (Button.AbsolutePosition.X + Button.AbsoluteSize.X)
+                    Items["MiscPixel3"].Instance.Visible = Left > 1.5
+                    Items["MiscPixel4"].Instance.Visible = Right > 1.5
+                end
+                Button:GetPropertyChangedSignal("AbsolutePosition"):Connect(UpdateEdgePixels)
+                Button:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateEdgePixels)
+                Row:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateEdgePixels)
+                UpdateEdgePixels()
+            end
 
             if SubPage.Name then
                 Items["Text"] = Instances:Create("TextLabel", {
@@ -11740,7 +11827,8 @@ local Library do
                 Parent = Items["Subtab"].Instance,
                 Color = FromRGB(27, 27, 32),
                 Name = "\0",
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                LineJoinMode = Enum.LineJoinMode.Miter
             }):AddToTheme({Color = "Outline"})
 
             for Index = 1, SubPage.Columns do
@@ -11775,6 +11863,8 @@ local Library do
 
                 SubPage.ColumnsData[Index] = NewColumn
             end
+
+            Library:SnapRow(Items["Subtab"].Instance, 0)
         end
 
         local Debounce = false
@@ -11801,7 +11891,8 @@ local Library do
                 end
                 Items["Hide"].Instance.Visible = true
 
-                Items["Inactive"].Instance.Size = UDim2New(1, 0, 1, 1)
+                local Width = Items["Inactive"].Instance.Size.X
+                Items["Inactive"].Instance.Size = UDim2New(Width.Scale, Width.Offset, 1, 1)
             else
                 Items["Subtab"].Instance.Visible = false
                 if Items["Icon"] then
@@ -11814,7 +11905,8 @@ local Library do
                 end
                 Items["Hide"].Instance.Visible = false
 
-                Items["Inactive"].Instance.Size = UDim2New(1, 0, 1, -2)
+                local Width = Items["Inactive"].Instance.Size.X
+                Items["Inactive"].Instance.Size = UDim2New(Width.Scale, Width.Offset, 1, -2)
             end
 
             task.delay(0.1, function()
@@ -11868,7 +11960,8 @@ local Library do
                 Parent = Items["Section"].Instance,
                 Color = FromRGB(10, 10, 10),
                 Name = "\0",
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                LineJoinMode = Enum.LineJoinMode.Miter
             }):AddToTheme({Color = "Border"})
 
             Instances:Create("UIPadding", {
@@ -12054,7 +12147,8 @@ local Library do
                 Parent = Items["MultiSection"].Instance,
                 Color = FromRGB(10, 10, 10),
                 Name = "\0",
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                LineJoinMode = Enum.LineJoinMode.Miter
             }):AddToTheme({Color = "Border"})
 
             Instances:Create("UIPadding", {
@@ -12095,6 +12189,8 @@ local Library do
                 Padding = UDimNew(0, 5),
                 SortOrder = Enum.SortOrder.LayoutOrder
             })
+
+            Library:SnapRow(Items["Sections"].Instance, 5)
 
             Items["Content"] = Instances:Create("Frame", {
                 Parent = Items["MultiSection"].Instance,
@@ -12336,7 +12432,8 @@ local Library do
                 Parent = Items["Section"].Instance,
                 Color = FromRGB(10, 10, 10),
                 Name = "\0",
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                LineJoinMode = Enum.LineJoinMode.Miter
             }):AddToTheme({Color = "Border"})
 
             Instances:Create("UIPadding", {
@@ -12507,7 +12604,8 @@ local Library do
                 Parent = Items["RealDivider"].Instance,
                 Color = FromRGB(27, 27, 32),
                 Name = "\0",
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                LineJoinMode = Enum.LineJoinMode.Miter
             }):AddToTheme({Color = "Outline"})
         end
 
@@ -14579,7 +14677,8 @@ local Library do
                 Parent = Items["RealListbox"].Instance,
                 Color = FromRGB(27, 27, 32),
                 Name = "\0",
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                LineJoinMode = Enum.LineJoinMode.Miter
             }):AddToTheme({Color = "Outline"})
 
             Instances:Create("UIListLayout", {
