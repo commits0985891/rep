@@ -540,6 +540,7 @@ local Library do
                 if NewX < BoundMinX then NewX = BoundMinX elseif NewX > BoundMaxX then NewX = BoundMaxX end
                 if NewY < BoundMinY then NewY = BoundMinY elseif NewY > BoundMaxY then NewY = BoundMaxY end
 
+                -- whole pixels only: on a fractional position the 2px borders and the 1px strokes round differently
                 Gui.Position = UDim2New(0, math.floor(NewX + 0.5), 0, math.floor(NewY + 0.5))
             end
 
@@ -897,6 +898,8 @@ local Library do
     })
 
     Library.NotifAnchor = { Position = UDim2New(0.5, 0, 0, 10), AnchorPoint = Vector2New(0.5, 0), Size = UDim2New(0.34, 0, 1, -14) }
+    -- Rows that stretch their children to fill (tabs, columns) end up with fractional widths, which puts
+    -- outlines between pixels. This hands out whole-pixel widths that add up to the row exactly.
     function Library:SnapRow(Holder, Padding)
         if typeof(Holder) ~= "Instance" then return end
         Padding = Padding or 0
@@ -928,6 +931,9 @@ local Library do
         local function Watch(Child)
             if Child:IsA("GuiObject") then
                 Child:GetPropertyChangedSignal("Visible"):Connect(Apply)
+                -- a child's own Size can be written after it is parented (its creation sets properties in any
+                -- order), which would put the stretch-to-fill width back on it
+                Child:GetPropertyChangedSignal("Size"):Connect(Apply)
             end
         end
         for _, Child in Holder:GetChildren() do Watch(Child) end
