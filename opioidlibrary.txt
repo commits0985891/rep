@@ -540,7 +540,6 @@ local Library do
                 if NewX < BoundMinX then NewX = BoundMinX elseif NewX > BoundMaxX then NewX = BoundMaxX end
                 if NewY < BoundMinY then NewY = BoundMinY elseif NewY > BoundMaxY then NewY = BoundMaxY end
 
-                -- whole pixels only: on a fractional position the 2px borders and the 1px strokes round differently
                 Gui.Position = UDim2New(0, math.floor(NewX + 0.5), 0, math.floor(NewY + 0.5))
             end
 
@@ -877,6 +876,15 @@ local Library do
         DisplayOrder = -1
     })
 
+    function Library:GuiRoot()
+        local Holder = Library.Holder and Library.Holder.Instance
+        local Root = Holder and Holder.Parent
+        if typeof(Root) == "Instance" then
+            return Root
+        end
+        return gethui()
+    end
+
     Library.NotifHolder = Instances:Create("Frame", {
         Parent = Library.Holder.Instance,
         BorderColor3 = FromRGB(0, 0, 0),
@@ -898,8 +906,6 @@ local Library do
     })
 
     Library.NotifAnchor = { Position = UDim2New(0.5, 0, 0, 10), AnchorPoint = Vector2New(0.5, 0), Size = UDim2New(0.34, 0, 1, -14) }
-    -- Rows that stretch their children to fill (tabs, columns) end up with fractional widths, which puts
-    -- outlines between pixels. This hands out whole-pixel widths that add up to the row exactly.
     function Library:SnapRow(Holder, Padding)
         if typeof(Holder) ~= "Instance" then return end
         Padding = Padding or 0
@@ -931,8 +937,6 @@ local Library do
         local function Watch(Child)
             if Child:IsA("GuiObject") then
                 Child:GetPropertyChangedSignal("Visible"):Connect(Apply)
-                -- a child's own Size can be written after it is parented (its creation sets properties in any
-                -- order), which would put the stretch-to-fill width back on it
                 Child:GetPropertyChangedSignal("Size"):Connect(Apply)
             end
         end
@@ -1044,7 +1048,7 @@ local Library do
         dialogGui.DisplayOrder = 999
         dialogGui.IgnoreGuiInset = true
         dialogGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-        dialogGui.Parent = gethui()
+        dialogGui.Parent = Library:GuiRoot()
 
         local snowParticles = {}
         local snowRunning = true
@@ -2131,6 +2135,38 @@ local Library do
                         }
                     end)
                 end
+            end
+        end
+    end
+
+    Library.TabJoins = { }
+    local TabIdleShade = RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, FromRGB(138, 138, 138))}
+    local function TabJoinShade()
+        local Top, Bottom = Library.Theme["Page Background"], Library.Theme["Background"]
+        if typeof(Top) ~= "Color3" or typeof(Bottom) ~= "Color3" then
+            return TabIdleShade
+        end
+        local function Ratio(A, B)
+            return A > 0 and math.clamp(B / A, 0, 1) or 1
+        end
+        return RGBSequence{
+            RGBSequenceKeypoint(0, FromRGB(255, 255, 255)),
+            RGBSequenceKeypoint(1, Color3.new(Ratio(Top.R, Bottom.R), Ratio(Top.G, Bottom.G), Ratio(Top.B, Bottom.B)))
+        }
+    end
+    function Library:SetTabJoin(Gradient, Active)
+        if typeof(Gradient) ~= "Instance" then return end
+        Library.TabJoins[Gradient] = Active and true or nil
+        Gradient.Color = Active and TabJoinShade() or TabIdleShade
+    end
+
+    local OldChangeThemeForTabJoins = Library.ChangeTheme
+    Library.ChangeTheme = function(self, Theme, Color)
+        OldChangeThemeForTabJoins(self, Theme, Color)
+        if Theme == "Background" or Theme == "Page Background" then
+            local Shade = TabJoinShade()
+            for Gradient in Library.TabJoins do
+                pcall(function() Gradient.Color = Shade end)
             end
         end
     end
@@ -3255,7 +3291,7 @@ local Library do
         dialogGui.DisplayOrder = 99999
         dialogGui.IgnoreGuiInset = true
         dialogGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-        dialogGui.Parent = gethui()
+        dialogGui.Parent = Library:GuiRoot()
 
         local function Close()
             if Closed then return end
@@ -3408,7 +3444,7 @@ local Library do
         dialogGui.DisplayOrder = 99999
         dialogGui.IgnoreGuiInset = true
         dialogGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
-        dialogGui.Parent = gethui()
+        dialogGui.Parent = Library:GuiRoot()
 
         Items["Backdrop"] = Instances:Create("TextButton", {
             Parent = dialogGui,
@@ -11588,6 +11624,7 @@ local Library do
                 Items["Text"]:Tween(nil, {TextColor3 = Library.Theme.Accent, TextTransparency = 0})
                 if IsHorizontal then
                     Items["Hide"].Instance.Visible = true
+                    Library:SetTabJoin(Items["UIGradient"].Instance, true)
                 else
                     Items["AccentLine"].Instance.Visible = true
                 end
@@ -11598,6 +11635,7 @@ local Library do
                 Items["Text"]:Tween(nil, {TextColor3 = Library.Theme.Text, TextTransparency = 0.5})
                 if IsHorizontal then
                     Items["Hide"].Instance.Visible = false
+                    Library:SetTabJoin(Items["UIGradient"].Instance, false)
                 else
                     Items["AccentLine"].Instance.Visible = false
                 end
@@ -11718,7 +11756,6 @@ local Library do
                 BackgroundColor3 = FromRGB(27, 27, 32)
             })  Items["MiscPixel2"]:AddToTheme({BackgroundColor3 = "Outline"})
 
-            -- one more grey pixel each side, shown only where the tab is not flush with that end of the row
             Items["MiscPixel3"] = Instances:Create("Frame", {
                 Parent = Items["Hide"].Instance,
                 Size = UDim2New(0, 1, 0, 1),
@@ -11798,7 +11835,7 @@ local Library do
                 })  Items["Icon"]:AddToTheme({ImageColor3 = "Text"})
             end
 
-            Instances:Create("UIGradient", {
+            Items["UIGradient"] = Instances:Create("UIGradient", {
                 Parent = Items["Inactive"].Instance,
                 Rotation = 90,
                 Color = RGBSequence{RGBSequenceKeypoint(0, FromRGB(255, 255, 255)), RGBSequenceKeypoint(1, FromRGB(138, 138, 138))}
@@ -11896,6 +11933,7 @@ local Library do
                     Items["Text"]:ChangeItemTheme({TextColor3 = "Accent"})
                 end
                 Items["Hide"].Instance.Visible = true
+                Library:SetTabJoin(Items["UIGradient"].Instance, true)
 
                 local Width = Items["Inactive"].Instance.Size.X
                 Items["Inactive"].Instance.Size = UDim2New(Width.Scale, Width.Offset, 1, 1)
@@ -11910,6 +11948,7 @@ local Library do
                     Items["Text"]:ChangeItemTheme({TextColor3 = "Text"})
                 end
                 Items["Hide"].Instance.Visible = false
+                Library:SetTabJoin(Items["UIGradient"].Instance, false)
 
                 local Width = Items["Inactive"].Instance.Size.X
                 Items["Inactive"].Instance.Size = UDim2New(Width.Scale, Width.Offset, 1, -2)
