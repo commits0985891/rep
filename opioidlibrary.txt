@@ -2632,89 +2632,62 @@ local Library do
                 TipColor = Meta.Color or ExtractRichColor(Meta.SectionName) or (Meta.Risky and FromRGB(222, 82, 82) or nil)
             end
 
-            local IdleStroke = FromRGB(69, 70, 84)
-            local IdleGlyph = FromRGB(139, 140, 156)
-
-            local BtnParent = Target
-            local BtnAnchor = Meta.AnchorPoint or Vector2New(1, 0.5)
-            local BtnPos = Meta.Position or UDim2New(1, -2, 0.5, 0)
-            if Target:FindFirstChildOfClass("UIListLayout") then
-                local Wrap = Instances:Create("Frame", {
-                    Parent = Target,
-                    Name = "\0",
-                    BackgroundTransparency = 1,
-                    BorderSizePixel = 0,
-                    Size = UDim2New(0, 15, 0, 12),
-                    LayoutOrder = Meta.LayoutOrder or 1000
-                })
-                BtnParent = Wrap.Instance
-                BtnAnchor = Vector2New(1, 0.5)
-                BtnPos = UDim2New(1, 0, 0.5, 0)
-            end
+            local IdleColor = FromRGB(95, 96, 110)
 
             local Btn = Instances:Create("TextButton", {
-                Parent = BtnParent,
+                Parent = Target,
                 Name = "\0",
-                Text = "",
+                FontFace = Library.Font,
+                Text = "?",
+                TextSize = 11,
+                TextColor3 = IdleColor,
+                TextTransparency = 0.25,
+                TextXAlignment = Enum.TextXAlignment.Center,
+                TextYAlignment = Enum.TextYAlignment.Center,
                 AutoButtonColor = false,
+                BackgroundTransparency = 1,
                 BorderSizePixel = 0,
-                Size = UDim2New(0, 11, 0, 11),
-                AnchorPoint = BtnAnchor,
-                Position = BtnPos,
+                Size = UDim2New(0, 14, 0, 14),
+                AnchorPoint = Meta.AnchorPoint or Vector2New(0, 0.5),
+                Position = Meta.Position or UDim2New(1, -14, 0.5, 0),
                 LayoutOrder = Meta.LayoutOrder or 1000,
-                ZIndex = (Target:IsA("GuiObject") and (Target.ZIndex + 2)) or 4,
-                BackgroundColor3 = Library.Theme.Background
-            })
-            Btn:AddToTheme({ BackgroundColor3 = "Background" })
-
-            Instances:Create("UICorner", {
-                Parent = Btn.Instance,
-                CornerRadius = UDimNew(0, 2)
+                ZIndex = (Target:IsA("GuiObject") and (Target.ZIndex + 2)) or 4
             })
 
-            local BtnStroke = Instances:Create("UIStroke", {
+            Instances:Create("UIStroke", {
                 Parent = Btn.Instance,
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-                Thickness = 1,
-                Name = "\0",
-                Color = IdleStroke
-            })
+                LineJoinMode = Enum.LineJoinMode.Miter,
+                Name = "\0"
+            }):AddToTheme({ Color = "Text Border" })
 
-            local Bar = Instances:Create("Frame", {
-                Parent = Btn.Instance,
-                Name = "\0",
-                BorderSizePixel = 0,
-                AnchorPoint = Vector2New(0.5, 0),
-                Position = UDim2New(0.5, 0, 0, 2),
-                Size = UDim2New(0, 1, 0, 4),
-                ZIndex = Btn.Instance.ZIndex + 1,
-                BackgroundColor3 = IdleGlyph
-            })
-
-            local Dot = Instances:Create("Frame", {
-                Parent = Btn.Instance,
-                Name = "\0",
-                BorderSizePixel = 0,
-                AnchorPoint = Vector2New(0.5, 0),
-                Position = UDim2New(0.5, 0, 0, 8),
-                Size = UDim2New(0, 1, 0, 1),
-                ZIndex = Btn.Instance.ZIndex + 1,
-                BackgroundColor3 = IdleGlyph
-            })
+            if typeof(Meta.AfterLabel) == "Instance" and Meta.AfterLabel:IsA("TextLabel") then
+                local Lbl = Meta.AfterLabel
+                local Pad = Meta.Pad or 4
+                local function SyncPos()
+                    if not Btn.Instance or not Btn.Instance.Parent or not Lbl.Parent then
+                        return
+                    end
+                    local BaseX = Lbl.Position.X.Offset
+                    local TextW = Lbl.TextBounds.X
+                    if TextW <= 0 then
+                        local Clean = StripRich(Lbl.Text)
+                        TextW = #Clean * 6
+                    end
+                    Btn.Instance.AnchorPoint = Vector2New(0, 0.5)
+                    Btn.Instance.Position = UDim2New(0, MathFloor(BaseX + TextW + Pad + 0.5), 0.5, Meta.YOffset or 0)
+                end
+                SyncPos()
+                task.defer(SyncPos)
+                Library:Connect(Lbl:GetPropertyChangedSignal("TextBounds"), SyncPos)
+                Library:Connect(Lbl:GetPropertyChangedSignal("Text"), SyncPos)
+            end
 
             local function SetHoverVisual(Active)
                 local Col = typeof(TipColor) == "Color3" and TipColor or Library.Theme.Accent
-                local BaseBg = Library.Theme.Background or FromRGB(20, 20, 25)
                 if Active then
-                    TweenService:Create(BtnStroke.Instance, CachedHoverTweenInfo, { Color = Col }):Play()
-                    TweenService:Create(Bar.Instance, CachedHoverTweenInfo, { BackgroundColor3 = Col }):Play()
-                    TweenService:Create(Dot.Instance, CachedHoverTweenInfo, { BackgroundColor3 = Col }):Play()
-                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { BackgroundColor3 = BaseBg:Lerp(Col, 0.14) }):Play()
+                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { TextColor3 = Col, TextTransparency = 0 }):Play()
                 else
-                    TweenService:Create(BtnStroke.Instance, CachedHoverTweenInfo, { Color = IdleStroke }):Play()
-                    TweenService:Create(Bar.Instance, CachedHoverTweenInfo, { BackgroundColor3 = IdleGlyph }):Play()
-                    TweenService:Create(Dot.Instance, CachedHoverTweenInfo, { BackgroundColor3 = IdleGlyph }):Play()
-                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { BackgroundColor3 = BaseBg }):Play()
+                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { TextColor3 = IdleColor, TextTransparency = 0.25 }):Play()
                 end
             end
 
@@ -13466,14 +13439,13 @@ local Library do
 
         if Data.Tooltip or Data.tooltip then
             local TipTitle = Data.TooltipTitle or (Toggle.Name == "Enable" and Toggle.Section and Toggle.Section.Name) or Toggle.Name
-            Library:AddTooltip(Items["RightContainer"].Instance, Data.Tooltip or Data.tooltip, {
+            Library:AddTooltip(Items["Toggle"].Instance, Data.Tooltip or Data.tooltip, {
                 Title = TipTitle,
                 Color = Data.TooltipColor,
                 SectionName = Toggle.Section and Toggle.Section.Name,
                 Risky = Toggle.Risky,
-                AnchorPoint = Vector2New(0, 0.5),
-                Position = UDim2New(0, 0, 0.5, 0),
-                LayoutOrder = 1000
+                AfterLabel = Items["Text"].Instance,
+                Pad = 3
             })
         end
 
@@ -14972,13 +14944,12 @@ local Library do
         Label.SetVisiblity = Label.SetVisibility
 
         if Data.Tooltip or Data.tooltip then
-            Library:AddTooltip(Items["RightContainer"].Instance, Data.Tooltip or Data.tooltip, {
+            Library:AddTooltip(Items["Label"].Instance, Data.Tooltip or Data.tooltip, {
                 Title = Data.TooltipTitle or Label.Name,
                 Color = Data.TooltipColor,
                 SectionName = Label.Section and Label.Section.Name,
-                AnchorPoint = Vector2New(0, 0.5),
-                Position = UDim2New(0, 0, 0.5, 0),
-                LayoutOrder = 1000
+                AfterLabel = Items["Text"].Instance,
+                Pad = 3
             })
         end
 
