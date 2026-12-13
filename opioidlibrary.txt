@@ -2341,7 +2341,8 @@ local Library do
             Name = "\0",
             ResetOnSpawn = false,
             DisplayOrder = 999,
-            IgnoreGuiInset = false
+            IgnoreGuiInset = false,
+            ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         })
         Library.TooltipHolder = TipGui
 
@@ -2349,7 +2350,7 @@ local Library do
             Parent = TipGui.Instance,
             Name = "\0",
             Visible = false,
-            ZIndex = 999,
+            ZIndex = 10,
             BorderColor3 = FromRGB(12, 12, 16),
             BorderSizePixel = 1,
             Size = UDim2New(0, 232, 0, 0),
@@ -2373,7 +2374,8 @@ local Library do
             Parent = TipFrame.Instance,
             Name = "\0",
             BorderSizePixel = 0,
-            Size = UDim2New(1, 0, 0, 1),
+            ZIndex = 12,
+            Size = UDim2New(1, 0, 0, 2),
             Position = UDim2New(0, 0, 0, 0),
             BackgroundColor3 = Library.Theme.Accent,
             BackgroundTransparency = 1
@@ -2390,6 +2392,7 @@ local Library do
             Name = "\0",
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
+            ZIndex = 11,
             Size = UDim2New(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y
         })
@@ -2423,6 +2426,7 @@ local Library do
             BorderSizePixel = 0,
             Name = "\0",
             LayoutOrder = 1,
+            ZIndex = 12,
             Size = UDim2New(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
             TextSize = 12
@@ -2450,6 +2454,7 @@ local Library do
             BorderSizePixel = 0,
             Name = "\0",
             LayoutOrder = 2,
+            ZIndex = 12,
             Size = UDim2New(1, 0, 0, 0),
             AutomaticSize = Enum.AutomaticSize.Y,
             TextSize = 12
@@ -2630,15 +2635,32 @@ local Library do
             local IdleStroke = FromRGB(69, 70, 84)
             local IdleGlyph = FromRGB(139, 140, 156)
 
+            local BtnParent = Target
+            local BtnAnchor = Meta.AnchorPoint or Vector2New(1, 0.5)
+            local BtnPos = Meta.Position or UDim2New(1, -2, 0.5, 0)
+            if Target:FindFirstChildOfClass("UIListLayout") then
+                local Wrap = Instances:Create("Frame", {
+                    Parent = Target,
+                    Name = "\0",
+                    BackgroundTransparency = 1,
+                    BorderSizePixel = 0,
+                    Size = UDim2New(0, 15, 0, 12),
+                    LayoutOrder = Meta.LayoutOrder or 1000
+                })
+                BtnParent = Wrap.Instance
+                BtnAnchor = Vector2New(1, 0.5)
+                BtnPos = UDim2New(1, 0, 0.5, 0)
+            end
+
             local Btn = Instances:Create("TextButton", {
-                Parent = Target,
+                Parent = BtnParent,
                 Name = "\0",
                 Text = "",
                 AutoButtonColor = false,
                 BorderSizePixel = 0,
-                Size = UDim2New(0, 13, 0, 13),
-                AnchorPoint = Meta.AnchorPoint or Vector2New(1, 0.5),
-                Position = Meta.Position or UDim2New(1, -2, 0.5, 0),
+                Size = UDim2New(0, 11, 0, 11),
+                AnchorPoint = BtnAnchor,
+                Position = BtnPos,
                 LayoutOrder = Meta.LayoutOrder or 1000,
                 ZIndex = (Target:IsA("GuiObject") and (Target.ZIndex + 2)) or 4,
                 BackgroundColor3 = Library.Theme.Background
@@ -2647,7 +2669,7 @@ local Library do
 
             Instances:Create("UICorner", {
                 Parent = Btn.Instance,
-                CornerRadius = UDimNew(1, 0)
+                CornerRadius = UDimNew(0, 2)
             })
 
             local BtnStroke = Instances:Create("UIStroke", {
@@ -2664,7 +2686,7 @@ local Library do
                 BorderSizePixel = 0,
                 AnchorPoint = Vector2New(0.5, 0),
                 Position = UDim2New(0.5, 0, 0, 2),
-                Size = UDim2New(0, 2, 0, 5),
+                Size = UDim2New(0, 1, 0, 4),
                 ZIndex = Btn.Instance.ZIndex + 1,
                 BackgroundColor3 = IdleGlyph
             })
@@ -2674,8 +2696,8 @@ local Library do
                 Name = "\0",
                 BorderSizePixel = 0,
                 AnchorPoint = Vector2New(0.5, 0),
-                Position = UDim2New(0.5, 0, 0, 9),
-                Size = UDim2New(0, 2, 0, 2),
+                Position = UDim2New(0.5, 0, 0, 8),
+                Size = UDim2New(0, 1, 0, 1),
                 ZIndex = Btn.Instance.ZIndex + 1,
                 BackgroundColor3 = IdleGlyph
             })
