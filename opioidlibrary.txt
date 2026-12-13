@@ -906,399 +906,6 @@ local Library do
     })
 
     Library.NotifAnchor = { Position = UDim2New(0.5, 0, 0, 10), AnchorPoint = Vector2New(0.5, 0), Size = UDim2New(0.34, 0, 1, -14) }
-    do
-        local GuiService = game:GetService("GuiService")
-        local TipGui = Instances:Create("ScreenGui", {
-            Parent = Library:GuiRoot(),
-            Name = "\0",
-            ResetOnSpawn = false,
-            DisplayOrder = 999,
-            IgnoreGuiInset = false
-        })
-        Library.TooltipHolder = TipGui
-
-        local TipFrame = Instances:Create("Frame", {
-            Parent = TipGui.Instance,
-            Name = "\0",
-            Visible = false,
-            ZIndex = 999,
-            BorderColor3 = FromRGB(12, 12, 16),
-            BorderSizePixel = 1,
-            Size = UDim2New(0, 232, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            BackgroundColor3 = FromRGB(20, 20, 25),
-            BackgroundTransparency = 1
-        })
-        TipFrame:AddToTheme({ BackgroundColor3 = "Background", BorderColor3 = "Border" })
-
-        local TipStroke = Instances:Create("UIStroke", {
-            Parent = TipFrame.Instance,
-            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-            LineJoinMode = Enum.LineJoinMode.Miter,
-            Name = "\0",
-            Color = FromRGB(38, 38, 45),
-            Transparency = 1
-        })
-        TipStroke:AddToTheme({ Color = "Outline" })
-
-        local TipFade = Instances:Create("Frame", {
-            Parent = TipFrame.Instance,
-            Name = "\0",
-            BorderSizePixel = 0,
-            Size = UDim2New(1, 0, 0, 1),
-            Position = UDim2New(0, 0, 0, 0),
-            BackgroundColor3 = Library.Theme.Accent,
-            BackgroundTransparency = 1
-        })
-
-        Instances:Create("UIGradient", {
-            Parent = TipFade.Instance,
-            Rotation = 0,
-            Transparency = EdgeFadeTransparency
-        })
-
-        local TipContent = Instances:Create("Frame", {
-            Parent = TipFrame.Instance,
-            Name = "\0",
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Size = UDim2New(1, 0, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y
-        })
-
-        Instances:Create("UIPadding", {
-            Parent = TipContent.Instance,
-            PaddingTop = UDimNew(0, 8),
-            PaddingBottom = UDimNew(0, 7),
-            PaddingLeft = UDimNew(0, 9),
-            PaddingRight = UDimNew(0, 9)
-        })
-
-        Instances:Create("UIListLayout", {
-            Parent = TipContent.Instance,
-            FillDirection = Enum.FillDirection.Vertical,
-            SortOrder = Enum.SortOrder.LayoutOrder,
-            Padding = UDimNew(0, 3)
-        })
-
-        local TipTitle = Instances:Create("TextLabel", {
-            Parent = TipContent.Instance,
-            FontFace = Library.Font,
-            TextColor3 = Library.Theme.Accent,
-            TextTransparency = 1,
-            Text = "",
-            RichText = true,
-            TextWrapped = true,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextYAlignment = Enum.TextYAlignment.Top,
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Name = "\0",
-            LayoutOrder = 1,
-            Size = UDim2New(1, 0, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            TextSize = 12
-        })
-
-        local TipTitleStroke = Instances:Create("UIStroke", {
-            Parent = TipTitle.Instance,
-            LineJoinMode = Enum.LineJoinMode.Miter,
-            Name = "\0",
-            Transparency = 1
-        })
-        TipTitleStroke:AddToTheme({ Color = "Text Border" })
-
-        local TipBody = Instances:Create("TextLabel", {
-            Parent = TipContent.Instance,
-            FontFace = Library.Font,
-            TextColor3 = FromRGB(181, 181, 192),
-            TextTransparency = 1,
-            Text = "",
-            RichText = true,
-            TextWrapped = true,
-            TextXAlignment = Enum.TextXAlignment.Left,
-            TextYAlignment = Enum.TextYAlignment.Top,
-            BackgroundTransparency = 1,
-            BorderSizePixel = 0,
-            Name = "\0",
-            LayoutOrder = 2,
-            Size = UDim2New(1, 0, 0, 0),
-            AutomaticSize = Enum.AutomaticSize.Y,
-            TextSize = 12
-        })
-
-        local TipBodyStroke = Instances:Create("UIStroke", {
-            Parent = TipBody.Instance,
-            LineJoinMode = Enum.LineJoinMode.Miter,
-            Name = "\0",
-            Transparency = 1
-        })
-        TipBodyStroke:AddToTheme({ Color = "Text Border" })
-
-        local ActiveAnchor = nil
-        local ActiveReset = nil
-        local WatchConn = nil
-        local TipTweenInfo = TweenInfo.new(0.11, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-
-        local function StripRich(Str)
-            if type(Str) ~= "string" then
-                return ""
-            end
-            return (StringGSub(Str, "<[^>]+>", ""))
-        end
-
-        local function ExtractRichColor(Str)
-            if type(Str) ~= "string" then
-                return nil
-            end
-            local r, g, b = string.match(Str, "rgb%((%d+),%s*(%d+),%s*(%d+)%)")
-            if r and g and b then
-                return FromRGB(tonumber(r), tonumber(g), tonumber(b))
-            end
-            local hex = string.match(Str, "#(%x%x%x%x%x%x)")
-            if hex then
-                local ok, col = pcall(FromHex, hex)
-                if ok and typeof(col) == "Color3" then
-                    return col
-                end
-            end
-            return nil
-        end
-
-        local function PlaceTip(Anchor)
-            local Frame = TipFrame.Instance
-            local Cam = Workspace.CurrentCamera
-            local View = Cam and Cam.ViewportSize or Vector2New(1920, 1080)
-            local Inset = GuiService:GetGuiInset()
-            local MaxX = View.X - 8
-            local MaxY = View.Y - Inset.Y - 8
-            local Pos = Anchor.AbsolutePosition
-            local Sz = Anchor.AbsoluteSize
-            local TipW = math.max(Frame.AbsoluteSize.X, 232)
-            local TipH = math.max(Frame.AbsoluteSize.Y, 44)
-            local Left = Pos.X + Sz.X + 8
-            if Left + TipW > MaxX then
-                Left = Pos.X - TipW - 8
-            end
-            Left = MathClamp(Left, 8, math.max(8, MaxX - TipW))
-            local Top = Pos.Y - 6
-            if Top + TipH > MaxY then
-                Top = MaxY - TipH
-            end
-            Top = math.max(8, Top)
-            Frame.Position = UDim2New(0, MathFloor(Left + 0.5), 0, MathFloor(Top + 0.5))
-        end
-
-        local function StopWatch()
-            if WatchConn then
-                WatchConn:Disconnect()
-                WatchConn = nil
-            end
-        end
-
-        local function HideNow(OnlyAnchor)
-            if OnlyAnchor and ActiveAnchor ~= OnlyAnchor then
-                return
-            end
-            StopWatch()
-            if ActiveReset then
-                local fn = ActiveReset
-                ActiveReset = nil
-                pcall(fn)
-            end
-            ActiveAnchor = nil
-            TipFrame.Instance.Visible = false
-            TipFrame.Instance.BackgroundTransparency = 1
-            TipStroke.Instance.Transparency = 1
-            TipFade.Instance.BackgroundTransparency = 1
-            TipTitle.Instance.TextTransparency = 1
-            TipTitleStroke.Instance.Transparency = 1
-            TipBody.Instance.TextTransparency = 1
-            TipBodyStroke.Instance.Transparency = 1
-        end
-
-        Library.HideTooltip = function(self, OnlyAnchor)
-            HideNow(OnlyAnchor)
-        end
-
-        Library.ShowTooltip = function(self, Anchor, Title, Body, AccentColor, ResetFn)
-            if typeof(Anchor) ~= "Instance" or not Anchor:IsDescendantOf(game) then
-                return
-            end
-            if ActiveAnchor and ActiveAnchor ~= Anchor and ActiveReset then
-                pcall(ActiveReset)
-            end
-            ActiveAnchor = Anchor
-            ActiveReset = ResetFn
-
-            local Color = typeof(AccentColor) == "Color3" and AccentColor or Library.Theme.Accent
-            local CleanTitle = StripRich(Title or "")
-            TipTitle.Instance.Visible = CleanTitle ~= ""
-            TipTitle.Instance.Text = CleanTitle
-            TipTitle.Instance.TextColor3 = Color
-            TipFade.Instance.BackgroundColor3 = Color
-            TipBody.Instance.Text = tostring(Body or "")
-
-            TipFrame.Instance.Visible = true
-            PlaceTip(Anchor)
-
-            TweenService:Create(TipFrame.Instance, TipTweenInfo, { BackgroundTransparency = 0 }):Play()
-            TweenService:Create(TipStroke.Instance, TipTweenInfo, { Transparency = 0 }):Play()
-            TweenService:Create(TipFade.Instance, TipTweenInfo, { BackgroundTransparency = 0 }):Play()
-            TweenService:Create(TipTitle.Instance, TipTweenInfo, { TextTransparency = 0 }):Play()
-            TweenService:Create(TipTitleStroke.Instance, TipTweenInfo, { Transparency = 0 }):Play()
-            TweenService:Create(TipBody.Instance, TipTweenInfo, { TextTransparency = 0 }):Play()
-            TweenService:Create(TipBodyStroke.Instance, TipTweenInfo, { Transparency = 0 }):Play()
-
-            StopWatch()
-            WatchConn = RunService.RenderStepped:Connect(function()
-                if not ActiveAnchor or not ActiveAnchor:IsDescendantOf(game) then
-                    HideNow()
-                    return
-                end
-                local p = ActiveAnchor
-                while p and p:IsA("GuiObject") do
-                    if not p.Visible then
-                        HideNow()
-                        return
-                    end
-                    p = p.Parent
-                end
-                local m = UserInputService:GetMouseLocation()
-                local inset = GuiService:GetGuiInset()
-                local mx, my = m.X, m.Y - inset.Y
-                local ap, as = ActiveAnchor.AbsolutePosition, ActiveAnchor.AbsoluteSize
-                if mx < ap.X - 3 or mx > ap.X + as.X + 3 or my < ap.Y - 3 or my > ap.Y + as.Y + 3 then
-                    HideNow()
-                    return
-                end
-                PlaceTip(ActiveAnchor)
-            end)
-        end
-
-        Library.AddTooltip = function(self, Target, TooltipData, Meta)
-            if typeof(Target) ~= "Instance" or not TooltipData then
-                return nil
-            end
-            Meta = Meta or { }
-            local TipText, TipTitleText, TipColor
-            if type(TooltipData) == "table" then
-                TipText = TooltipData.Text or TooltipData.text or TooltipData[1] or ""
-                TipTitleText = TooltipData.Title or TooltipData.title
-                TipColor = TooltipData.Color or TooltipData.color
-            else
-                TipText = tostring(TooltipData)
-            end
-            if TipText == "" then
-                return nil
-            end
-            if not TipTitleText then
-                TipTitleText = Meta.Title
-            end
-            if not TipColor then
-                TipColor = Meta.Color or ExtractRichColor(Meta.SectionName) or (Meta.Risky and FromRGB(222, 82, 82) or nil)
-            end
-
-            local IdleStroke = FromRGB(69, 70, 84)
-            local IdleGlyph = FromRGB(139, 140, 156)
-
-            local Btn = Instances:Create("TextButton", {
-                Parent = Target,
-                Name = "\0",
-                Text = "",
-                AutoButtonColor = false,
-                BorderSizePixel = 0,
-                Size = UDim2New(0, 13, 0, 13),
-                AnchorPoint = Meta.AnchorPoint or Vector2New(1, 0.5),
-                Position = Meta.Position or UDim2New(1, -2, 0.5, 0),
-                LayoutOrder = Meta.LayoutOrder or 1000,
-                ZIndex = (Target:IsA("GuiObject") and (Target.ZIndex + 2)) or 4,
-                BackgroundColor3 = Library.Theme.Background
-            })
-            Btn:AddToTheme({ BackgroundColor3 = "Background" })
-
-            Instances:Create("UICorner", {
-                Parent = Btn.Instance,
-                CornerRadius = UDimNew(1, 0)
-            })
-
-            local BtnStroke = Instances:Create("UIStroke", {
-                Parent = Btn.Instance,
-                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-                Thickness = 1,
-                Name = "\0",
-                Color = IdleStroke
-            })
-
-            local Bar = Instances:Create("Frame", {
-                Parent = Btn.Instance,
-                Name = "\0",
-                BorderSizePixel = 0,
-                AnchorPoint = Vector2New(0.5, 0),
-                Position = UDim2New(0.5, 0, 0, 2),
-                Size = UDim2New(0, 2, 0, 5),
-                ZIndex = Btn.Instance.ZIndex + 1,
-                BackgroundColor3 = IdleGlyph
-            })
-
-            local Dot = Instances:Create("Frame", {
-                Parent = Btn.Instance,
-                Name = "\0",
-                BorderSizePixel = 0,
-                AnchorPoint = Vector2New(0.5, 0),
-                Position = UDim2New(0.5, 0, 0, 9),
-                Size = UDim2New(0, 2, 0, 2),
-                ZIndex = Btn.Instance.ZIndex + 1,
-                BackgroundColor3 = IdleGlyph
-            })
-
-            local function SetHoverVisual(Active)
-                local Col = typeof(TipColor) == "Color3" and TipColor or Library.Theme.Accent
-                local BaseBg = Library.Theme.Background or FromRGB(20, 20, 25)
-                if Active then
-                    TweenService:Create(BtnStroke.Instance, CachedHoverTweenInfo, { Color = Col }):Play()
-                    TweenService:Create(Bar.Instance, CachedHoverTweenInfo, { BackgroundColor3 = Col }):Play()
-                    TweenService:Create(Dot.Instance, CachedHoverTweenInfo, { BackgroundColor3 = Col }):Play()
-                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { BackgroundColor3 = BaseBg:Lerp(Col, 0.14) }):Play()
-                else
-                    TweenService:Create(BtnStroke.Instance, CachedHoverTweenInfo, { Color = IdleStroke }):Play()
-                    TweenService:Create(Bar.Instance, CachedHoverTweenInfo, { BackgroundColor3 = IdleGlyph }):Play()
-                    TweenService:Create(Dot.Instance, CachedHoverTweenInfo, { BackgroundColor3 = IdleGlyph }):Play()
-                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { BackgroundColor3 = BaseBg }):Play()
-                end
-            end
-
-            Btn:Connect("MouseEnter", function()
-                SetHoverVisual(true)
-                local Col = typeof(TipColor) == "Color3" and TipColor or Library.Theme.Accent
-                Library:ShowTooltip(Btn.Instance, TipTitleText, TipText, Col, function()
-                    SetHoverVisual(false)
-                end)
-            end)
-
-            Btn:Connect("MouseLeave", function()
-                SetHoverVisual(false)
-                Library:HideTooltip(Btn.Instance)
-            end)
-
-            Btn:Connect("MouseButton1Down", function()
-                SetHoverVisual(true)
-                local Col = typeof(TipColor) == "Color3" and TipColor or Library.Theme.Accent
-                Library:ShowTooltip(Btn.Instance, TipTitleText, TipText, Col, function()
-                    SetHoverVisual(false)
-                end)
-            end)
-
-            return {
-                Button = Btn.Instance,
-                Set = function(_, NewText, NewTitle, NewColor)
-                    if NewText ~= nil then TipText = tostring(NewText) end
-                    if NewTitle ~= nil then TipTitleText = NewTitle end
-                    if NewColor ~= nil then TipColor = NewColor end
-                end
-            }
-        end
-    end
     function Library:SnapRow(Holder, Padding)
         if typeof(Holder) ~= "Instance" then return end
         Padding = Padding or 0
@@ -2725,6 +2332,400 @@ local Library do
         end)
 
         return Watermark
+    end
+
+    do
+        local GuiService = game:GetService("GuiService")
+        local TipGui = Instances:Create("ScreenGui", {
+            Parent = Library:GuiRoot(),
+            Name = "\0",
+            ResetOnSpawn = false,
+            DisplayOrder = 999,
+            IgnoreGuiInset = false
+        })
+        Library.TooltipHolder = TipGui
+
+        local TipFrame = Instances:Create("Frame", {
+            Parent = TipGui.Instance,
+            Name = "\0",
+            Visible = false,
+            ZIndex = 999,
+            BorderColor3 = FromRGB(12, 12, 16),
+            BorderSizePixel = 1,
+            Size = UDim2New(0, 232, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            BackgroundColor3 = FromRGB(20, 20, 25),
+            BackgroundTransparency = 1
+        })
+        TipFrame:AddToTheme({ BackgroundColor3 = "Background", BorderColor3 = "Border" })
+
+        local TipStroke = Instances:Create("UIStroke", {
+            Parent = TipFrame.Instance,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+            LineJoinMode = Enum.LineJoinMode.Miter,
+            Name = "\0",
+            Color = FromRGB(38, 38, 45),
+            Transparency = 1
+        })
+        TipStroke:AddToTheme({ Color = "Outline" })
+
+        local TipFade = Instances:Create("Frame", {
+            Parent = TipFrame.Instance,
+            Name = "\0",
+            BorderSizePixel = 0,
+            Size = UDim2New(1, 0, 0, 1),
+            Position = UDim2New(0, 0, 0, 0),
+            BackgroundColor3 = Library.Theme.Accent,
+            BackgroundTransparency = 1
+        })
+
+        Instances:Create("UIGradient", {
+            Parent = TipFade.Instance,
+            Rotation = 0,
+            Transparency = EdgeFadeTransparency
+        })
+
+        local TipContent = Instances:Create("Frame", {
+            Parent = TipFrame.Instance,
+            Name = "\0",
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Size = UDim2New(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y
+        })
+
+        Instances:Create("UIPadding", {
+            Parent = TipContent.Instance,
+            PaddingTop = UDimNew(0, 8),
+            PaddingBottom = UDimNew(0, 7),
+            PaddingLeft = UDimNew(0, 9),
+            PaddingRight = UDimNew(0, 9)
+        })
+
+        Instances:Create("UIListLayout", {
+            Parent = TipContent.Instance,
+            FillDirection = Enum.FillDirection.Vertical,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Padding = UDimNew(0, 3)
+        })
+
+        local TipTitle = Instances:Create("TextLabel", {
+            Parent = TipContent.Instance,
+            FontFace = Library.Font,
+            TextColor3 = Library.Theme.Accent,
+            TextTransparency = 1,
+            Text = "",
+            RichText = true,
+            TextWrapped = true,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Name = "\0",
+            LayoutOrder = 1,
+            Size = UDim2New(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            TextSize = 12
+        })
+
+        local TipTitleStroke = Instances:Create("UIStroke", {
+            Parent = TipTitle.Instance,
+            LineJoinMode = Enum.LineJoinMode.Miter,
+            Name = "\0",
+            Transparency = 1
+        })
+        TipTitleStroke:AddToTheme({ Color = "Text Border" })
+
+        local TipBody = Instances:Create("TextLabel", {
+            Parent = TipContent.Instance,
+            FontFace = Library.Font,
+            TextColor3 = FromRGB(181, 181, 192),
+            TextTransparency = 1,
+            Text = "",
+            RichText = true,
+            TextWrapped = true,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Name = "\0",
+            LayoutOrder = 2,
+            Size = UDim2New(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            TextSize = 12
+        })
+
+        local TipBodyStroke = Instances:Create("UIStroke", {
+            Parent = TipBody.Instance,
+            LineJoinMode = Enum.LineJoinMode.Miter,
+            Name = "\0",
+            Transparency = 1
+        })
+        TipBodyStroke:AddToTheme({ Color = "Text Border" })
+
+        local ActiveAnchor = nil
+        local ActiveReset = nil
+        local WatchConn = nil
+        local TipTweenInfo = TweenInfo.new(0.11, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+
+        local function StripRich(Str)
+            if type(Str) ~= "string" then
+                return ""
+            end
+            return (StringGSub(Str, "<[^>]+>", ""))
+        end
+
+        local function ExtractRichColor(Str)
+            if type(Str) ~= "string" then
+                return nil
+            end
+            local r, g, b = string.match(Str, "rgb%((%d+),%s*(%d+),%s*(%d+)%)")
+            if r and g and b then
+                return FromRGB(tonumber(r), tonumber(g), tonumber(b))
+            end
+            local hex = string.match(Str, "#(%x%x%x%x%x%x)")
+            if hex then
+                local ok, col = pcall(FromHex, hex)
+                if ok and typeof(col) == "Color3" then
+                    return col
+                end
+            end
+            return nil
+        end
+
+        local function PlaceTip(Anchor)
+            local Frame = TipFrame.Instance
+            local Cam = Workspace.CurrentCamera
+            local View = Cam and Cam.ViewportSize or Vector2New(1920, 1080)
+            local Inset = GuiService:GetGuiInset()
+            local MaxX = View.X - 8
+            local MaxY = View.Y - Inset.Y - 8
+            local Pos = Anchor.AbsolutePosition
+            local Sz = Anchor.AbsoluteSize
+            local TipW = math.max(Frame.AbsoluteSize.X, 232)
+            local TipH = math.max(Frame.AbsoluteSize.Y, 44)
+            local Left = Pos.X + Sz.X + 8
+            if Left + TipW > MaxX then
+                Left = Pos.X - TipW - 8
+            end
+            Left = MathClamp(Left, 8, math.max(8, MaxX - TipW))
+            local Top = Pos.Y - 6
+            if Top + TipH > MaxY then
+                Top = MaxY - TipH
+            end
+            Top = math.max(8, Top)
+            Frame.Position = UDim2New(0, MathFloor(Left + 0.5), 0, MathFloor(Top + 0.5))
+        end
+
+        local function StopWatch()
+            if WatchConn then
+                WatchConn:Disconnect()
+                WatchConn = nil
+            end
+        end
+
+        local function HideNow(OnlyAnchor)
+            if OnlyAnchor and ActiveAnchor ~= OnlyAnchor then
+                return
+            end
+            StopWatch()
+            if ActiveReset then
+                local fn = ActiveReset
+                ActiveReset = nil
+                pcall(fn)
+            end
+            ActiveAnchor = nil
+            TipFrame.Instance.Visible = false
+            TipFrame.Instance.BackgroundTransparency = 1
+            TipStroke.Instance.Transparency = 1
+            TipFade.Instance.BackgroundTransparency = 1
+            TipTitle.Instance.TextTransparency = 1
+            TipTitleStroke.Instance.Transparency = 1
+            TipBody.Instance.TextTransparency = 1
+            TipBodyStroke.Instance.Transparency = 1
+        end
+
+        Library.HideTooltip = function(self, OnlyAnchor)
+            HideNow(OnlyAnchor)
+        end
+
+        Library.ShowTooltip = function(self, Anchor, Title, Body, AccentColor, ResetFn)
+            if typeof(Anchor) ~= "Instance" or not Anchor:IsDescendantOf(game) then
+                return
+            end
+            if ActiveAnchor and ActiveAnchor ~= Anchor and ActiveReset then
+                pcall(ActiveReset)
+            end
+            ActiveAnchor = Anchor
+            ActiveReset = ResetFn
+
+            local Color = typeof(AccentColor) == "Color3" and AccentColor or Library.Theme.Accent
+            local CleanTitle = StripRich(Title or "")
+            TipTitle.Instance.Visible = CleanTitle ~= ""
+            TipTitle.Instance.Text = CleanTitle
+            TipTitle.Instance.TextColor3 = Color
+            TipFade.Instance.BackgroundColor3 = Color
+            TipBody.Instance.Text = tostring(Body or "")
+
+            TipFrame.Instance.Visible = true
+            PlaceTip(Anchor)
+
+            TweenService:Create(TipFrame.Instance, TipTweenInfo, { BackgroundTransparency = 0 }):Play()
+            TweenService:Create(TipStroke.Instance, TipTweenInfo, { Transparency = 0 }):Play()
+            TweenService:Create(TipFade.Instance, TipTweenInfo, { BackgroundTransparency = 0 }):Play()
+            TweenService:Create(TipTitle.Instance, TipTweenInfo, { TextTransparency = 0 }):Play()
+            TweenService:Create(TipTitleStroke.Instance, TipTweenInfo, { Transparency = 0 }):Play()
+            TweenService:Create(TipBody.Instance, TipTweenInfo, { TextTransparency = 0 }):Play()
+            TweenService:Create(TipBodyStroke.Instance, TipTweenInfo, { Transparency = 0 }):Play()
+
+            StopWatch()
+            WatchConn = RunService.RenderStepped:Connect(function()
+                if not ActiveAnchor or not ActiveAnchor:IsDescendantOf(game) then
+                    HideNow()
+                    return
+                end
+                local p = ActiveAnchor
+                while p and p:IsA("GuiObject") do
+                    if not p.Visible then
+                        HideNow()
+                        return
+                    end
+                    p = p.Parent
+                end
+                local m = UserInputService:GetMouseLocation()
+                local inset = GuiService:GetGuiInset()
+                local mx, my = m.X, m.Y - inset.Y
+                local ap, as = ActiveAnchor.AbsolutePosition, ActiveAnchor.AbsoluteSize
+                if mx < ap.X - 3 or mx > ap.X + as.X + 3 or my < ap.Y - 3 or my > ap.Y + as.Y + 3 then
+                    HideNow()
+                    return
+                end
+                PlaceTip(ActiveAnchor)
+            end)
+        end
+
+        Library.AddTooltip = function(self, Target, TooltipData, Meta)
+            if typeof(Target) ~= "Instance" or not TooltipData then
+                return nil
+            end
+            Meta = Meta or { }
+            local TipText, TipTitleText, TipColor
+            if type(TooltipData) == "table" then
+                TipText = TooltipData.Text or TooltipData.text or TooltipData[1] or ""
+                TipTitleText = TooltipData.Title or TooltipData.title
+                TipColor = TooltipData.Color or TooltipData.color
+            else
+                TipText = tostring(TooltipData)
+            end
+            if TipText == "" then
+                return nil
+            end
+            if not TipTitleText then
+                TipTitleText = Meta.Title
+            end
+            if not TipColor then
+                TipColor = Meta.Color or ExtractRichColor(Meta.SectionName) or (Meta.Risky and FromRGB(222, 82, 82) or nil)
+            end
+
+            local IdleStroke = FromRGB(69, 70, 84)
+            local IdleGlyph = FromRGB(139, 140, 156)
+
+            local Btn = Instances:Create("TextButton", {
+                Parent = Target,
+                Name = "\0",
+                Text = "",
+                AutoButtonColor = false,
+                BorderSizePixel = 0,
+                Size = UDim2New(0, 13, 0, 13),
+                AnchorPoint = Meta.AnchorPoint or Vector2New(1, 0.5),
+                Position = Meta.Position or UDim2New(1, -2, 0.5, 0),
+                LayoutOrder = Meta.LayoutOrder or 1000,
+                ZIndex = (Target:IsA("GuiObject") and (Target.ZIndex + 2)) or 4,
+                BackgroundColor3 = Library.Theme.Background
+            })
+            Btn:AddToTheme({ BackgroundColor3 = "Background" })
+
+            Instances:Create("UICorner", {
+                Parent = Btn.Instance,
+                CornerRadius = UDimNew(1, 0)
+            })
+
+            local BtnStroke = Instances:Create("UIStroke", {
+                Parent = Btn.Instance,
+                ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+                Thickness = 1,
+                Name = "\0",
+                Color = IdleStroke
+            })
+
+            local Bar = Instances:Create("Frame", {
+                Parent = Btn.Instance,
+                Name = "\0",
+                BorderSizePixel = 0,
+                AnchorPoint = Vector2New(0.5, 0),
+                Position = UDim2New(0.5, 0, 0, 2),
+                Size = UDim2New(0, 2, 0, 5),
+                ZIndex = Btn.Instance.ZIndex + 1,
+                BackgroundColor3 = IdleGlyph
+            })
+
+            local Dot = Instances:Create("Frame", {
+                Parent = Btn.Instance,
+                Name = "\0",
+                BorderSizePixel = 0,
+                AnchorPoint = Vector2New(0.5, 0),
+                Position = UDim2New(0.5, 0, 0, 9),
+                Size = UDim2New(0, 2, 0, 2),
+                ZIndex = Btn.Instance.ZIndex + 1,
+                BackgroundColor3 = IdleGlyph
+            })
+
+            local function SetHoverVisual(Active)
+                local Col = typeof(TipColor) == "Color3" and TipColor or Library.Theme.Accent
+                local BaseBg = Library.Theme.Background or FromRGB(20, 20, 25)
+                if Active then
+                    TweenService:Create(BtnStroke.Instance, CachedHoverTweenInfo, { Color = Col }):Play()
+                    TweenService:Create(Bar.Instance, CachedHoverTweenInfo, { BackgroundColor3 = Col }):Play()
+                    TweenService:Create(Dot.Instance, CachedHoverTweenInfo, { BackgroundColor3 = Col }):Play()
+                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { BackgroundColor3 = BaseBg:Lerp(Col, 0.14) }):Play()
+                else
+                    TweenService:Create(BtnStroke.Instance, CachedHoverTweenInfo, { Color = IdleStroke }):Play()
+                    TweenService:Create(Bar.Instance, CachedHoverTweenInfo, { BackgroundColor3 = IdleGlyph }):Play()
+                    TweenService:Create(Dot.Instance, CachedHoverTweenInfo, { BackgroundColor3 = IdleGlyph }):Play()
+                    TweenService:Create(Btn.Instance, CachedHoverTweenInfo, { BackgroundColor3 = BaseBg }):Play()
+                end
+            end
+
+            Btn:Connect("MouseEnter", function()
+                SetHoverVisual(true)
+                local Col = typeof(TipColor) == "Color3" and TipColor or Library.Theme.Accent
+                Library:ShowTooltip(Btn.Instance, TipTitleText, TipText, Col, function()
+                    SetHoverVisual(false)
+                end)
+            end)
+
+            Btn:Connect("MouseLeave", function()
+                SetHoverVisual(false)
+                Library:HideTooltip(Btn.Instance)
+            end)
+
+            Btn:Connect("MouseButton1Down", function()
+                SetHoverVisual(true)
+                local Col = typeof(TipColor) == "Color3" and TipColor or Library.Theme.Accent
+                Library:ShowTooltip(Btn.Instance, TipTitleText, TipText, Col, function()
+                    SetHoverVisual(false)
+                end)
+            end)
+
+            return {
+                Button = Btn.Instance,
+                Set = function(_, NewText, NewTitle, NewColor)
+                    if NewText ~= nil then TipText = tostring(NewText) end
+                    if NewTitle ~= nil then TipTitleText = NewTitle end
+                    if NewColor ~= nil then TipColor = NewColor end
+                end
+            }
+        end
     end
 
     Library.Notification = function(self, Text, Duration, Color, Icon, AvatarUserId)
