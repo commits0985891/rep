@@ -491,7 +491,9 @@ local Library do
                 return
             end
 
-            Library:ForgetTheme(self.Instance)
+            if Library and Library.ForgetTheme then
+                Library:ForgetTheme(self.Instance)
+            end
             self.Instance:Destroy()
             self = nil
         end
