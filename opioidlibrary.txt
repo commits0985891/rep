@@ -498,7 +498,7 @@ local Library do
             self = nil
         end
 
-        Instances.MakeDraggable = function(self, UseOutline)
+        Instances.MakeDraggable = function(self)
             LPH_ATTRIBUTES(PRESET(FAST))
             if not self.Instance then
                 return
@@ -509,46 +509,9 @@ local Library do
             local Dragging = false
             local DragStart
             local StartPosition
-            local PendingPosition
-            local MovedEnough = false
             local MoveConnection
             local EndConnection
             local EndGlobalConnection
-            local DragOutline
-            local DragStroke
-
-            local function EnsureOutline()
-                if DragOutline and DragOutline.Parent then
-                    return DragOutline
-                end
-                local ParentObj = Gui.Parent
-                if not ParentObj then
-                    return nil
-                end
-                DragOutline = Instance.new("Frame")
-                DragOutline.Name = "\0"
-                DragOutline.BackgroundTransparency = 0.93
-                DragOutline.BorderSizePixel = 0
-                DragOutline.ZIndex = 999999
-                DragOutline.Visible = false
-                DragOutline.Parent = ParentObj
-
-                local ExistingCorner = Gui:FindFirstChildOfClass("UICorner")
-                if ExistingCorner then
-                    local Corner = Instance.new("UICorner")
-                    Corner.CornerRadius = ExistingCorner.CornerRadius
-                    Corner.Parent = DragOutline
-                end
-
-                DragStroke = Instance.new("UIStroke")
-                DragStroke.Name = "\0"
-                DragStroke.Thickness = 1
-                DragStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-                DragStroke.LineJoinMode = Enum.LineJoinMode.Miter
-                DragStroke.Parent = DragOutline
-
-                return DragOutline
-            end
 
             local Set = function(Input)
                 LPH_ATTRIBUTES(PRESET(FAST))
@@ -579,37 +542,13 @@ local Library do
                 if NewX < BoundMinX then NewX = BoundMinX elseif NewX > BoundMaxX then NewX = BoundMaxX end
                 if NewY < BoundMinY then NewY = BoundMinY elseif NewY > BoundMaxY then NewY = BoundMaxY end
 
-                local TargetPos = UDim2New(0, math.floor(NewX + 0.5), 0, math.floor(NewY + 0.5))
-                if UseOutline then
-                    if not MovedEnough and (math.abs(DragDelta.X) >= 2 or math.abs(DragDelta.Y) >= 2) then
-                        MovedEnough = true
-                    end
-                    PendingPosition = TargetPos
-                    if MovedEnough then
-                        local Outline = EnsureOutline()
-                        if Outline then
-                            local Accent = (Library and Library.Theme and Library.Theme.Accent) or FromRGB(185, 208, 250)
-                            Outline.AnchorPoint = Gui.AnchorPoint
-                            Outline.Size = UDim2New(0, GuiWidth, 0, GuiHeight)
-                            Outline.Position = TargetPos
-                            Outline.BackgroundColor3 = Accent
-                            if DragStroke then
-                                DragStroke.Color = Accent
-                            end
-                            Outline.Visible = true
-                        end
-                    end
-                else
-                    Gui.Position = TargetPos
-                end
+                Gui.Position = UDim2New(0, math.floor(NewX + 0.5), 0, math.floor(NewY + 0.5))
             end
 
             self:Connect("InputBegan", function(Input)
                 LPH_ATTRIBUTES(PRESET(FAST))
                 if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
                     Dragging = true
-                    MovedEnough = false
-                    PendingPosition = nil
 
                     Library:BringToFront(Gui)
 
@@ -618,9 +557,7 @@ local Library do
 
                     if StartPosition.X.Scale ~= 0 or StartPosition.Y.Scale ~= 0 then
                         StartPosition = UDim2New(0, Gui.AbsolutePosition.X, 0, Gui.AbsolutePosition.Y)
-                        if not UseOutline then
-                            Gui.Position = StartPosition
-                        end
+                        Gui.Position = StartPosition
                     end
 
                     if MoveConnection then MoveConnection:Disconnect() MoveConnection = nil end
@@ -637,14 +574,6 @@ local Library do
                     local stopDrag = function()
                         LPH_ATTRIBUTES(PRESET(FAST))
                         Dragging = false
-                        if DragOutline then
-                            DragOutline.Visible = false
-                        end
-                        if UseOutline and MovedEnough and PendingPosition and Gui and Gui.Parent then
-                            Gui.Position = PendingPosition
-                        end
-                        PendingPosition = nil
-                        MovedEnough = false
                         if MoveConnection then MoveConnection:Disconnect() MoveConnection = nil end
                         if EndConnection then EndConnection:Disconnect() EndConnection = nil end
                         if EndGlobalConnection then EndGlobalConnection:Disconnect() EndGlobalConnection = nil end
@@ -11313,7 +11242,7 @@ local Library do
 
             Items["MainFrame"].Instance.Position = UDim2New(0, math.floor(Camera.ViewportSize.X / 4), 0, math.floor(Camera.ViewportSize.Y / 4))
 
-            Items["MainFrame"]:MakeDraggable(true)
+            Items["MainFrame"]:MakeDraggable()
             Items["MainFrame"]:MakeResizeable(Vector2New(Window.Size.X.Offset, Window.Size.Y.Offset), Vector2New(9999, 9999))
 
             Items["AccentBorder"] = Instances:Create("UIStroke", {
