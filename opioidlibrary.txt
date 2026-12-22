@@ -43,6 +43,8 @@ local Library do
         return CoreGui
     end
 
+    local DeltaKeyboard = string.find(string.lower(identifyexecutor()), "delta", 1, true) ~= nil
+
     local LocalPlayer = Players.LocalPlayer
     local Camera = Workspace.CurrentCamera
     local Mouse = LocalPlayer:GetMouse()
@@ -11070,7 +11072,7 @@ local Library do
             Update()
         end
 
-        Items["KeyButton"]:Connect("MouseButton1Click", function()
+        Items["KeyButton"]:Connect(if DeltaKeyboard then "Activated" else "MouseButton1Click", function()
             if Keybind.Picking then
                 return
             end
@@ -11082,7 +11084,16 @@ local Library do
             Items["Text"].Instance.Text = "..."
 
             local InputBegan
-            InputBegan = UserInputService.InputBegan:Connect(function(Input)
+            InputBegan = Library:Connect(UserInputService.InputBegan, function(Input)
+                if DeltaKeyboard then
+                    if not Keybind.Picking then
+                        if InputBegan then InputBegan:Disconnect() end
+                        return
+                    end
+                    if Input.UserInputType ~= Enum.UserInputType.Keyboard or Input.KeyCode == Enum.KeyCode.Unknown then
+                        return
+                    end
+                end
                 if Input.UserInputType == Enum.UserInputType.Keyboard then
                     if Input.KeyCode == Enum.KeyCode.Backspace or Input.KeyCode == Enum.KeyCode.Escape then
                         Keybind:Set("None")
