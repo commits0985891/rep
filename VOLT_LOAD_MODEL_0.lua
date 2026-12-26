@@ -1,22 +1,20 @@
--- Volt EditableMesh original OBJ test, model_0 / mag_0
--- Upload model_0.json and mag_0.rgba to the ROOT of a PUBLIC GitHub repo.
--- Replace the repository URL below with your own raw.githubusercontent.com URL.
+-- just a test
 local BASE = "https://raw.githubusercontent.com/USERNAME/REPO/main/"
-local SCALE = 10 -- original OBJ units may be small; change as needed
+local SCALE = 10
 
 local AssetService = game:GetService("AssetService")
 local HttpService = game:GetService("HttpService")
 local function fetch(name)
     local url = BASE .. name
     local response = request({Url=url, Method="GET"})
-    assert(response and response.StatusCode == 200, "HTTP failed: "..name.." "..tostring(response and response.StatusCode))
+    assert(response and response.StatusCode == 200, "http failed: "..name.." "..tostring(response and response.StatusCode))
     return response.Body
 end
 
 local ok,err=pcall(function()
     local data=HttpService:JSONDecode(fetch("model_0.json"))
     local rgba=fetch("mag_0.rgba")
-    assert(#rgba==1024*1024*4, "Wrong RGBA byte count: "..#rgba)
+    assert(#rgba==1024*1024*4, "wrong rgba byte count: "..#rgba)
     local image=assert(AssetService:CreateEditableImage({Size=Vector2.new(1024,1024)}))
     image:WritePixelsBuffer(Vector2.zero,Vector2.new(1024,1024),buffer.fromstring(rgba))
     local mesh=assert(AssetService:CreateEditableMesh())
@@ -43,7 +41,7 @@ local ok,err=pcall(function()
     local camera=workspace.CurrentCamera
     part.CFrame=camera.CFrame*CFrame.new(0,0,-8)
     part.Parent=workspace
-    print("Original magazine loaded:", #data.v, "vertices /", #data.f, "triangles")
+    print("original magazine loaded:", #data.v, "vertices /", #data.f, "triangles")
 end)
-print("Volt original model test:",ok)
+print("volt original model test:",ok)
 if not ok then warn(err) end
