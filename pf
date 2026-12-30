@@ -73755,6 +73755,10 @@ local JumpRecords = [[
 -318.5 57.25 84.5 -320.5 57.25 85.5 0.5
 -316.5 57.25 85.5 -318.5 57.25 84.5 0.5
 -318.5 57.25 84.5 -316.5 57.25 85.5 0.5
+-21.5 41.75 -521.5 -24.5 32.25 -521.5 0.5
+-33.5 41.75 -521.5 -30.5 32.25 -521.5 0.5
+-27.5 41.75 -515.5 -27.5 32.25 -518.5 0.5
+-27.5 41.75 -527.5 -27.5 32.25 -524.5 0.5
 ]]
 local function LoadJumps(Instance,Pause)
     local Count = 0
@@ -73789,5 +73793,5 @@ local function FindPath(Start,Goal,Options)
     if not Instance then return nil,Reason end
     return Instance.FindPath(Start,Goal,Options)
 end
-return {Version=5,FindPath=FindPath,Initialize=Initialize}
+return {Version=6,FindPath=FindPath,Initialize=Initialize}
 
